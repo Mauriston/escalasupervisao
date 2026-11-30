@@ -115,21 +115,26 @@
     var hol = HIGHLIGHT_HOLIDAYS ? holidays(y) : {};
     var purp = purpleDays(y);
     var startOff = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate();
-    var total = Math.ceil((startOff + dim) / 7) * 7;
+    // Em dezembro, exibe também 01/jan do ano seguinte logo após o dia 31.
+    var extra = m === 11 ? 1 : 0;
+    var total = Math.ceil((startOff + dim + extra) / 7) * 7;
     var tk = keyOf(new Date());
     var grid = $('grid'), frag = document.createDocumentFragment();
 
     for (var i = 0; i < total; i++) {
       var d = i - startOff + 1;
-      if (d < 1 || d > dim) { frag.appendChild(el('div')); continue; }
-      var k = key(y, m, d), dow = (startOff + d - 1) % 7, e = data[k], holiday = hol[k] || '';
+      if (d < 1 || d > dim + extra) { frag.appendChild(el('div')); continue; }
+      var next = d > dim; // 01/jan do ano seguinte
+      var cy = next ? y + 1 : y, cm = next ? 0 : m, cd = next ? 1 : d;
+      var k = key(cy, cm, cd), dow = (startOff + d - 1) % 7, e = data[k];
+      var holiday = next ? (HIGHLIGHT_HOLIDAYS ? 'Confraternização' : '') : (hol[k] || '');
       var cell = el('div', 'cell'); cell.dataset.p = 'cell';
-      if (purp.has(k)) cell.classList.add('purple');
+      if (next || purp.has(k)) cell.classList.add('purple');
       else if (dow === 0 || dow === 6 || holiday) cell.classList.add('special');
       if (k === tk) cell.classList.add('today');
 
       var dt = el('div', 'dt'); dt.dataset.p = 'dt';
-      var lab = el('span', null, pad(d) + '/' + MES_ABR[m]);
+      var lab = el('span', null, pad(cd) + '/' + MES_ABR[cm]);
       if (holiday) lab.title = 'Feriado: ' + holiday;
       dt.appendChild(lab); cell.appendChild(dt);
 
